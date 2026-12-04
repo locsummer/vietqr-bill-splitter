@@ -4,13 +4,7 @@ import * as React from "react";
 import { Plus, Users, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { FormParticipant } from "./types";
 
@@ -50,7 +44,7 @@ export function ParticipantsSection({
   };
 
   return (
-    <Card>
+    <Card id="section-participants">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -59,28 +53,25 @@ export function ParticipantsSection({
           </div>
           <Badge variant="secondary">{participants.length} người</Badge>
         </div>
-        <CardDescription>
-          Nhập tên từng người hoặc nhiều người cách nhau bởi dấu phẩy (VD: An,
-          Bình, Chi)
-        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex gap-2">
           <Input
+            id="participant-input"
             ref={inputRef}
             value={nameInput}
             onChange={(e) => setNameInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Nhập tên thành viên..."
+            placeholder="VD: An, Bình, Chi (cách nhau dấu phẩy)"
             maxLength={160}
-            className="h-11"
             aria-label="Tên thành viên mới"
+            aria-invalid={Boolean(error)}
           />
           <Button
             type="button"
             onClick={handleAdd}
             disabled={!nameInput.trim()}
-            className="h-11 shrink-0 px-4"
+            className="h-10 shrink-0 px-4"
           >
             <Plus className="h-4 w-4" />
             Thêm
@@ -88,11 +79,11 @@ export function ParticipantsSection({
         </div>
 
         {participants.length > 0 ? (
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
             {participants.map((p) => (
               <span
                 key={p.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 py-1.5 pl-3 pr-2 text-sm font-medium text-emerald-950"
+                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50/80 py-1 pl-3 pr-1.5 text-sm font-medium text-emerald-950"
               >
                 <span className="max-w-[160px] truncate">{p.name}</span>
                 <button
@@ -107,8 +98,8 @@ export function ParticipantsSection({
             ))}
           </div>
         ) : (
-          <p className="rounded-lg border border-dashed bg-slate-50 px-3 py-3 text-center text-xs text-muted-foreground">
-            Chưa có thành viên nào. Hãy thêm ít nhất 1 người để bắt đầu chia món.
+          <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/80 px-3 py-2.5 text-center text-xs text-muted-foreground">
+            Chưa có thành viên. Nhập tên ở trên để thêm.
           </p>
         )}
 

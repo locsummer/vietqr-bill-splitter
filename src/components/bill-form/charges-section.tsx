@@ -64,8 +64,6 @@ export function ChargesSection({
       : ""
   );
 
-  // Sync raw strings if parent presets or edit data reset them,
-  // while preserving intermediate decimal states like "7." while typing
   React.useEffect(() => {
     setTaxRaw((prev) => {
       if (parseDecimalInput(prev, 0) === taxPercent) {
@@ -140,16 +138,15 @@ export function ChargesSection({
           <Percent className="h-4 w-4 text-primary" />
           <CardTitle>Thuế, phí &amp; Giảm giá</CardTitle>
         </div>
-        <CardDescription>
-          Áp dụng theo thứ tự: Tạm tính → Giảm giá → Phí DV → Thuế VAT
+        <CardDescription className="text-xs">
+          Thứ tự tính: Giảm giá → Phí DV → VAT
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Tax & Service Fee */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="tax-percent">Thuế VAT (%)</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="tax-percent">VAT (%)</Label>
               <div className="flex gap-1">
                 {TAX_PRESETS.map((preset) => (
                   <button
@@ -175,7 +172,7 @@ export function ChargesSection({
                 value={taxRaw}
                 onChange={(e) => handleTaxInput(e.target.value)}
                 placeholder="0"
-                className="h-10 pr-8 tabular-nums"
+                className="pr-8 tabular-nums"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                 %
@@ -184,7 +181,7 @@ export function ChargesSection({
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <Label htmlFor="service-fee-percent">Phí dịch vụ (%)</Label>
               <div className="flex gap-1">
                 {SERVICE_FEE_PRESETS.map((preset) => (
@@ -211,7 +208,7 @@ export function ChargesSection({
                 value={serviceFeeRaw}
                 onChange={(e) => handleServiceFeeInput(e.target.value)}
                 placeholder="0"
-                className="h-10 pr-8 tabular-nums"
+                className="pr-8 tabular-nums"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                 %
@@ -220,18 +217,17 @@ export function ChargesSection({
           </div>
         </div>
 
-        {/* Discount */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <Label htmlFor="discount-value">Giảm giá / Voucher</Label>
-            <div className="inline-flex rounded-lg border bg-slate-100 p-0.5">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
               <button
                 type="button"
                 onClick={() => handleDiscountTypeSwitch("amount")}
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "rounded-md px-2.5 py-0.5 text-xs font-semibold transition-colors",
                   discountType === "amount"
-                    ? "bg-white text-slate-900 shadow-xs"
+                    ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-500 hover:text-slate-700"
                 )}
               >
@@ -241,9 +237,9 @@ export function ChargesSection({
                 type="button"
                 onClick={() => handleDiscountTypeSwitch("percent")}
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "rounded-md px-2.5 py-0.5 text-xs font-semibold transition-colors",
                   discountType === "percent"
-                    ? "bg-white text-slate-900 shadow-xs"
+                    ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-500 hover:text-slate-700"
                 )}
               >
@@ -258,7 +254,7 @@ export function ChargesSection({
               value={discountRaw}
               onChange={(e) => handleDiscountInput(e.target.value)}
               placeholder={discountType === "amount" ? "VD: 100,000" : "VD: 15"}
-              className="h-10 pr-10 tabular-nums"
+              className="pr-10 tabular-nums"
             />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">
               {discountType === "amount" ? "đ" : "%"}
@@ -268,14 +264,13 @@ export function ChargesSection({
 
         <Separator />
 
-        {/* Rounding Mode */}
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
             <Label htmlFor="rounding-mode-switch" className="cursor-pointer">
               Làm tròn lên 1,000đ mỗi người
             </Label>
             <p className="text-xs text-muted-foreground">
-              Giúp chuyển khoản nhanh gọn, không bị số lẻ vài trăm đồng
+              Tránh số lẻ khi chuyển khoản
             </p>
           </div>
           <Switch

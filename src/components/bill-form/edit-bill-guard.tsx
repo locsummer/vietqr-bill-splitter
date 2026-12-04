@@ -24,7 +24,7 @@ export function EditBillGuard({ bill }: EditBillGuardProps) {
 
   if (!checked) {
     return (
-      <Card>
+      <Card className="mx-auto max-w-md">
         <CardContent className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           Đang kiểm tra quyền chỉnh sửa...
@@ -35,26 +35,25 @@ export function EditBillGuard({ bill }: EditBillGuardProps) {
 
   if (!editSecret) {
     return (
-      <Card>
+      <Card className="mx-auto max-w-md">
         <CardContent className="flex flex-col items-center space-y-4 p-7 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
             <ShieldAlert className="h-6 w-6" />
           </div>
           <div className="space-y-1.5">
             <h2 className="text-base font-bold text-slate-900">
-              Không có quyền chỉnh sửa hóa đơn
+              Không có quyền chỉnh sửa
             </h2>
             <p className="text-sm text-muted-foreground">
-              Chỉ thiết bị và trình duyệt đã tạo hóa đơn này mới có mã xác thực
-              để chỉnh sửa. Nếu bạn là chủ xị, hãy mở lại đường dẫn bằng trình
-              duyệt lúc tạo hóa đơn (tránh mở trong chế độ ẩn danh hoặc trình
-              duyệt tích hợp của Zalo/Messenger).
+              Chỉ trình duyệt đã tạo hóa đơn mới có quyền sửa. Hãy mở lại link
+              bằng trình duyệt gốc (không dùng ẩn danh hoặc trình duyệt trong
+              Zalo/Messenger).
             </p>
           </div>
-          <Button asChild size="lg" className="w-full gap-2 font-semibold">
+          <Button asChild size="lg" className="w-full gap-2">
             <Link href={`/b/${bill.slug}`}>
               <ArrowLeft className="h-4 w-4" />
-              Quay lại trang hóa đơn
+              Quay lại hóa đơn
             </Link>
           </Button>
         </CardContent>

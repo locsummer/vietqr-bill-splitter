@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { getBankByBin } from "@/lib/banks";
+import { copyToClipboard } from "@/lib/clipboard";
 import { formatVndWithSymbol } from "@/lib/format";
 import {
   buildDefaultTransferMemo,
@@ -30,32 +31,6 @@ export interface VietQRModalProps {
   accountName: string | null;
   participantName: string;
   amount: number;
-}
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fallback below
-  }
-
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(textarea);
-    return ok;
-  } catch {
-    return false;
-  }
 }
 
 function drawRoundedRect(
@@ -124,7 +99,7 @@ export function VietQRModal({
   }, [bankBin, accountNo, amount, memo]);
 
   const handleCopy = async (key: string, value: string, label: string) => {
-    const ok = await copyText(value);
+    const ok = await copyToClipboard(value);
     if (ok) {
       setCopiedKey(key);
       toast.success(`Đã sao chép ${label}`);
@@ -132,7 +107,7 @@ export function VietQRModal({
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 1800);
     } else {
-      toast.error("Không thể sao chép. Vui lòng chọn và sao chép thủ công.");
+      toast.error("Không thể sao chép.");
     }
   };
 
@@ -154,11 +129,9 @@ export function VietQRModal({
       return;
     }
 
-    // Soft slate outer background
     ctx.fillStyle = "#f1f5f9";
     ctx.fillRect(0, 0, width, height);
 
-    // Main white card
     drawRoundedRect(ctx, 36, 36, width - 72, height - 72, 28);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
@@ -166,15 +139,13 @@ export function VietQRModal({
     ctx.strokeStyle = "#e2e8f0";
     ctx.stroke();
 
-    // Top emerald header band
     ctx.save();
     drawRoundedRect(ctx, 36, 36, width - 72, 136, 28);
     ctx.clip();
-    ctx.fillStyle = "#059669";
+    ctx.fillStyle = "#07835c";
     ctx.fillRect(36, 36, width - 72, 136);
     ctx.restore();
-    // Square off bottom corners of header band
-    ctx.fillStyle = "#059669";
+    ctx.fillStyle = "#07835c";
     ctx.fillRect(36, 140, width - 72, 32);
 
     ctx.textAlign = "center";
@@ -188,7 +159,6 @@ export function VietQRModal({
       billTitle.length > 34 ? `${billTitle.slice(0, 33)}…` : billTitle;
     ctx.fillText(truncatedTitle, width / 2, 134);
 
-    // Participant name & amount
     ctx.fillStyle = "#475569";
     ctx.font = "500 24px system-ui, -apple-system, sans-serif";
     ctx.fillText(`Phần của ${participantName}`, width / 2, 224);
@@ -197,7 +167,6 @@ export function VietQRModal({
     ctx.font = "800 50px system-ui, -apple-system, sans-serif";
     ctx.fillText(formatVndWithSymbol(amount), width / 2, 286);
 
-    // QR frame
     const qrSize = 400;
     const qrX = (width - qrSize) / 2;
     const qrY = 320;
@@ -211,7 +180,6 @@ export function VietQRModal({
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sourceCanvas, qrX, qrY, qrSize, qrSize);
 
-    // Details box
     const infoY = 776;
     drawRoundedRect(ctx, 76, infoY, width - 152, 192, 16);
     ctx.fillStyle = "#f8fafc";
@@ -227,7 +195,9 @@ export function VietQRModal({
     const rows: Array<[string, string]> = [
       ["Ngân hàng", bank ? bank.shortName : `BIN ${bankBin}`],
       ["Số tài khoản", accountNo],
-      ...(accountName ? [["Chủ tài khoản", accountName] as [string, string]] : []),
+      ...(accountName
+        ? [["Chủ tài khoản", accountName] as [string, string]]
+        : []),
       ["Nội dung CK", memo],
     ];
 
@@ -255,21 +225,23 @@ export function VietQRModal({
     link.download = `vietqr-${slugPart}.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
-    toast.success("Đã tải ảnh mã VietQR về máy!");
+    toast.success("Đã tải ảnh VietQR!");
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto p-5">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <QrCode className="h-4 w-4" />
             </div>
-            <div>
-              <DialogTitle>Mã VietQR • {participantName}</DialogTitle>
-              <DialogDescription>
-                Quét bằng bất kỳ ứng dụng ngân hàng nào tại Việt Nam
+            <div className="min-w-0">
+              <DialogTitle className="truncate">
+                VietQR • {participantName}
+              </DialogTitle>
+              <DialogDescription className="text-xs">
+                Quét bằng app ngân hàng bất kỳ
               </DialogDescription>
             </div>
           </div>
@@ -286,8 +258,8 @@ export function VietQRModal({
         ) : (
           <div className="space-y-4">
             {/* Amount highlight */}
-            <div className="rounded-xl bg-emerald-50/90 px-4 py-3 text-center">
-              <p className="text-xs font-medium text-emerald-700">
+            <div className="rounded-xl bg-emerald-50 px-4 py-2.5 text-center">
+              <p className="text-[11px] font-medium text-emerald-700">
                 Số tiền cần chuyển
               </p>
               <p className="text-2xl font-bold text-emerald-800 tabular-nums">
@@ -299,40 +271,39 @@ export function VietQRModal({
             <div className="flex flex-col items-center">
               <div
                 ref={qrWrapperRef}
-                className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
+                className="max-w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm"
               >
                 <QRCodeCanvas
                   value={qrData.payload}
-                  size={232}
+                  size={220}
                   level="M"
                   includeMargin
                   bgColor="#ffffff"
                   fgColor="#0f172a"
+                  className="h-auto max-w-full"
                 />
               </div>
               <p className="mt-2 text-[11px] font-medium text-muted-foreground">
-                Chuẩn EMVCo NAPAS 247 • Tự điền số tiền &amp; nội dung
+                VietQR NAPAS 247 • Tự điền số tiền &amp; nội dung
               </p>
             </div>
 
             {/* Bank & Transfer Details with Copy buttons */}
-            <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-sm">
+            <div className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/80 p-3.5 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Landmark className="h-3.5 w-3.5" />
                   Ngân hàng
                 </span>
-                <span className="text-right font-semibold text-slate-900">
+                <span className="text-right text-xs font-semibold text-slate-900">
                   {bankLabel}
                 </span>
               </div>
 
               {accountName && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    Chủ tài khoản
-                  </span>
-                  <span className="text-right font-semibold uppercase text-slate-900">
+                  <span className="text-xs text-muted-foreground">Chủ TK</span>
+                  <span className="text-right text-xs font-semibold uppercase text-slate-900">
                     {accountName}
                   </span>
                 </div>
@@ -345,7 +316,7 @@ export function VietQRModal({
                   <p className="text-[11px] text-muted-foreground">
                     Số tài khoản
                   </p>
-                  <p className="truncate font-mono font-semibold text-slate-900">
+                  <p className="truncate font-mono text-sm font-semibold text-slate-900">
                     {accountNo}
                   </p>
                 </div>
@@ -353,7 +324,8 @@ export function VietQRModal({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+                  className="h-8 shrink-0 gap-1 px-2.5 text-xs"
+                  aria-label="Sao chép số tài khoản"
                   onClick={() => handleCopy("account", accountNo, "số tài khoản")}
                 >
                   {copiedKey === "account" ? (
@@ -361,14 +333,14 @@ export function VietQRModal({
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  Sao chép
+                  {copiedKey === "account" ? "Đã chép" : "Chép"}
                 </Button>
               </div>
 
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] text-muted-foreground">Số tiền</p>
-                  <p className="truncate font-semibold text-slate-900 tabular-nums">
+                  <p className="truncate text-sm font-semibold text-slate-900 tabular-nums">
                     {formatVndWithSymbol(amount)}
                   </p>
                 </div>
@@ -376,7 +348,8 @@ export function VietQRModal({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+                  className="h-8 shrink-0 gap-1 px-2.5 text-xs"
+                  aria-label="Sao chép số tiền"
                   onClick={() =>
                     handleCopy("amount", String(Math.round(amount)), "số tiền")
                   }
@@ -386,14 +359,14 @@ export function VietQRModal({
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  Sao chép
+                  {copiedKey === "amount" ? "Đã chép" : "Chép"}
                 </Button>
               </div>
 
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] text-muted-foreground">
-                    Nội dung chuyển khoản
+                    Nội dung CK
                   </p>
                   <p className="truncate font-mono text-xs font-semibold text-slate-900">
                     {memo}
@@ -403,7 +376,8 @@ export function VietQRModal({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+                  className="h-8 shrink-0 gap-1 px-2.5 text-xs"
+                  aria-label="Sao chép nội dung chuyển khoản"
                   onClick={() =>
                     handleCopy("memo", memo, "nội dung chuyển khoản")
                   }
@@ -413,16 +387,15 @@ export function VietQRModal({
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
-                  Sao chép
+                  {copiedKey === "memo" ? "Đã chép" : "Chép"}
                 </Button>
               </div>
             </div>
 
-            {/* Download PNG button */}
             <Button
               type="button"
               size="lg"
-              className="w-full gap-2 font-semibold"
+              className="w-full gap-2"
               onClick={handleDownloadPng}
             >
               <Download className="h-4 w-4" />

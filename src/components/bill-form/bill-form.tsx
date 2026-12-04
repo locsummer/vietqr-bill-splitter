@@ -6,15 +6,10 @@ import { Landmark, Loader2, QrCode, ReceiptText, Save } from "lucide-react";
 import { toast } from "sonner";
 import { createBillAction, updateBillAction } from "@/actions/bill.actions";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import type { PublicBill } from "@/db/queries";
 import type { DiscountType, RoundingMode } from "@/db/schema";
 import { calculateBill } from "@/lib/calculator";
@@ -123,6 +118,29 @@ interface FieldErrors {
   items?: string;
 }
 
+function focusFirstError(errors: FieldErrors) {
+  const order: Array<[keyof FieldErrors, string]> = [
+    ["title", "bill-title"],
+    ["bankBin", "bank-selector"],
+    ["accountNo", "account-no"],
+    ["participants", "participant-input"],
+    ["items", "section-items"],
+  ];
+
+  for (const [key, elementId] of order) {
+    if (errors[key]) {
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        if ("focus" in el && typeof el.focus === "function") {
+          el.focus({ preventScroll: true });
+        }
+      }
+      break;
+    }
+  }
+}
+
 export function BillForm(props: BillFormProps) {
   const router = useRouter();
   const [form, setForm] = React.useState<BillFormState>(() =>
@@ -204,8 +222,6 @@ export function BillForm(props: BillFormProps) {
       const prevCount = prev.participants.length;
       const nextParticipants = [...prev.participants, ...added];
 
-      // Auto-assign new participants to items that currently have no one assigned
-      // or were previously assigned to everyone (common dining-table flow).
       const nextItems = prev.items.map((item) => {
         const wasUnassigned = item.assignments.length === 0;
         const wasAllSelected =
@@ -321,7 +337,6 @@ export function BillForm(props: BillFormProps) {
         items: flat.items?.[0],
       };
 
-      // Also inspect nested item/participant issues for a clearer message
       const firstIssue = parsed.error.issues[0];
       if (firstIssue) {
         const rootKey = firstIssue.path[0];
@@ -338,6 +353,7 @@ export function BillForm(props: BillFormProps) {
       }
 
       setFieldErrors(nextErrors);
+      focusFirstError(nextErrors);
       toast.error(
         firstIssue?.message ?? "Vui lòng kiểm tra lại thông tin hóa đơn."
       );
@@ -396,167 +412,209 @@ export function BillForm(props: BillFormProps) {
       ? calcResult.totalCollected
       : calcResult.grandTotal;
 
+  const submitLabel = isSubmitting ? (
+    <>
+      <Loader2 className="h-4 w-4 animate-spin" />
+      Đang lưu...
+    </>
+  ) : props.mode === "create" ? (
+    <>
+      <QrCode className="h-4 w-4" />
+      Tạo hóa đơn &amp; QR
+    </>
+  ) : (
+    <>
+      <Save className="h-4 w-4" />
+      Lưu thay đổi
+    </>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 pb-28" noValidate>
-      {/* 1. Bill Title & Bank Info */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <ReceiptText className="h-4 w-4 text-primary" />
-            <CardTitle>Thông tin hóa đơn</CardTitle>
-          </div>
-          <CardDescription>
-            Đặt tên bữa ăn và nhập tài khoản nhận tiền để tạo mã VietQR
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="bill-title">
-              Tên bữa ăn / Hóa đơn <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="bill-title"
-              value={form.title}
-              onChange={(e) => {
-                clearFieldError("title");
-                setForm((prev) => ({ ...prev, title: e.target.value }));
-              }}
-              placeholder="VD: Lẩu Haidilao tối thứ 6"
-              maxLength={160}
-              className="h-11"
-              aria-invalid={Boolean(fieldErrors.title)}
-            />
-            {fieldErrors.title && (
-              <p className="text-xs font-medium text-destructive">
-                {fieldErrors.title}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
-              <Landmark className="h-3.5 w-3.5 text-primary" />
-              <span>Tài khoản nhận tiền (VietQR)</span>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="bank-selector">
-                Ngân hàng <span className="text-destructive">*</span>
-              </Label>
-              <BankSelector
-                id="bank-selector"
-                value={form.bankBin}
-                onChange={(bin) => {
-                  clearFieldError("bankBin");
-                  setForm((prev) => ({ ...prev, bankBin: bin }));
-                }}
-                error={fieldErrors.bankBin}
-              />
-              {fieldErrors.bankBin && (
-                <p className="text-xs font-medium text-destructive">
-                  {fieldErrors.bankBin}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <form onSubmit={handleSubmit} className="pb-24 lg:pb-8" noValidate>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Main Input Column */}
+        <div className="space-y-4 lg:col-span-7">
+          {/* 1. Bill Title & Bank Info */}
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <ReceiptText className="h-4 w-4 text-primary" />
+                <CardTitle>Thông tin hóa đơn</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="account-no">
-                  Số tài khoản <span className="text-destructive">*</span>
+                <Label htmlFor="bill-title">
+                  Tên hóa đơn <span className="text-destructive">*</span>
                 </Label>
                 <Input
-                  id="account-no"
-                  value={form.accountNo}
+                  id="bill-title"
+                  value={form.title}
                   onChange={(e) => {
-                    clearFieldError("accountNo");
-                    const cleaned = e.target.value.replace(/[^A-Za-z0-9]/g, "");
-                    setForm((prev) => ({ ...prev, accountNo: cleaned }));
+                    clearFieldError("title");
+                    setForm((prev) => ({ ...prev, title: e.target.value }));
                   }}
-                  placeholder="VD: 0123456789"
-                  maxLength={40}
-                  className="h-10 bg-white font-mono"
-                  aria-invalid={Boolean(fieldErrors.accountNo)}
+                  placeholder="VD: Lẩu Haidilao tối thứ 6"
+                  maxLength={160}
+                  aria-invalid={Boolean(fieldErrors.title)}
                 />
-                {fieldErrors.accountNo && (
+                {fieldErrors.title && (
                   <p className="text-xs font-medium text-destructive">
-                    {fieldErrors.accountNo}
+                    {fieldErrors.title}
                   </p>
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="account-name">Tên chủ TK (không bắt buộc)</Label>
-                <Input
-                  id="account-name"
-                  value={form.accountName}
-                  onChange={(e) => {
-                    clearFieldError("accountName");
-                    setForm((prev) => ({
-                      ...prev,
-                      accountName: e.target.value.toUpperCase(),
-                    }));
-                  }}
-                  placeholder="VD: NGUYEN VAN A"
-                  maxLength={120}
-                  className="h-10 bg-white uppercase"
-                />
+              <Separator />
+
+              <div className="space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <Landmark className="h-3.5 w-3.5 text-primary" />
+                  <span>Tài khoản nhận tiền (VietQR)</span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="bank-selector">
+                    Ngân hàng <span className="text-destructive">*</span>
+                  </Label>
+                  <BankSelector
+                    id="bank-selector"
+                    value={form.bankBin}
+                    onChange={(bin) => {
+                      clearFieldError("bankBin");
+                      setForm((prev) => ({ ...prev, bankBin: bin }));
+                    }}
+                    error={fieldErrors.bankBin}
+                  />
+                  {fieldErrors.bankBin && (
+                    <p className="text-xs font-medium text-destructive">
+                      {fieldErrors.bankBin}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="account-no">
+                      Số tài khoản <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="account-no"
+                      value={form.accountNo}
+                      onChange={(e) => {
+                        clearFieldError("accountNo");
+                        const cleaned = e.target.value.replace(
+                          /[^A-Za-z0-9]/g,
+                          ""
+                        );
+                        setForm((prev) => ({ ...prev, accountNo: cleaned }));
+                      }}
+                      placeholder="VD: 0123456789"
+                      maxLength={40}
+                      className="font-mono"
+                      aria-invalid={Boolean(fieldErrors.accountNo)}
+                    />
+                    {fieldErrors.accountNo && (
+                      <p className="text-xs font-medium text-destructive">
+                        {fieldErrors.accountNo}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="account-name">
+                      Tên chủ TK{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (tuỳ chọn)
+                      </span>
+                    </Label>
+                    <Input
+                      id="account-name"
+                      value={form.accountName}
+                      onChange={(e) => {
+                        clearFieldError("accountName");
+                        setForm((prev) => ({
+                          ...prev,
+                          accountName: e.target.value.toUpperCase(),
+                        }));
+                      }}
+                      placeholder="NGUYEN VAN A"
+                      maxLength={120}
+                      className="uppercase"
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+            </CardContent>
+          </Card>
 
-      {/* 2. Participants */}
-      <ParticipantsSection
-        participants={form.participants}
-        onAddParticipants={handleAddParticipants}
-        onRemoveParticipant={handleRemoveParticipant}
-        error={fieldErrors.participants}
-      />
+          {/* 2. Participants */}
+          <ParticipantsSection
+            participants={form.participants}
+            onAddParticipants={handleAddParticipants}
+            onRemoveParticipant={handleRemoveParticipant}
+            error={fieldErrors.participants}
+          />
 
-      {/* 3. Items & Assignments */}
-      <ItemsSection
-        items={form.items}
-        participants={form.participants}
-        onAddItem={handleAddItem}
-        onUpdateItem={handleUpdateItem}
-        onRemoveItem={handleRemoveItem}
-        error={fieldErrors.items}
-      />
+          {/* 3. Items & Assignments */}
+          <ItemsSection
+            items={form.items}
+            participants={form.participants}
+            onAddItem={handleAddItem}
+            onUpdateItem={handleUpdateItem}
+            onRemoveItem={handleRemoveItem}
+            error={fieldErrors.items}
+          />
 
-      {/* 4. Tax, Service Fee, Discount & Rounding */}
-      <ChargesSection
-        taxPercent={form.taxPercent}
-        serviceFeePercent={form.serviceFeePercent}
-        discountValue={form.discountValue}
-        discountType={form.discountType}
-        roundingMode={form.roundingMode}
-        onTaxChange={(taxPercent) =>
-          setForm((prev) => ({ ...prev, taxPercent }))
-        }
-        onServiceFeeChange={(serviceFeePercent) =>
-          setForm((prev) => ({ ...prev, serviceFeePercent }))
-        }
-        onDiscountValueChange={(discountValue) =>
-          setForm((prev) => ({ ...prev, discountValue }))
-        }
-        onDiscountTypeChange={(discountType: DiscountType) =>
-          setForm((prev) => ({ ...prev, discountType }))
-        }
-        onRoundingModeChange={(roundingMode: RoundingMode) =>
-          setForm((prev) => ({ ...prev, roundingMode }))
-        }
-      />
+          {/* 4. Tax, Service Fee, Discount & Rounding */}
+          <ChargesSection
+            taxPercent={form.taxPercent}
+            serviceFeePercent={form.serviceFeePercent}
+            discountValue={form.discountValue}
+            discountType={form.discountType}
+            roundingMode={form.roundingMode}
+            onTaxChange={(taxPercent) =>
+              setForm((prev) => ({ ...prev, taxPercent }))
+            }
+            onServiceFeeChange={(serviceFeePercent) =>
+              setForm((prev) => ({ ...prev, serviceFeePercent }))
+            }
+            onDiscountValueChange={(discountValue) =>
+              setForm((prev) => ({ ...prev, discountValue }))
+            }
+            onDiscountTypeChange={(discountType: DiscountType) =>
+              setForm((prev) => ({ ...prev, discountType }))
+            }
+            onRoundingModeChange={(roundingMode: RoundingMode) =>
+              setForm((prev) => ({ ...prev, roundingMode }))
+            }
+          />
+        </div>
 
-      {/* 5. Live Calculation Preview */}
-      <LiveSummaryCard result={calcResult} />
+        {/* Sticky Live Summary Column (Desktop right sidebar, stacked on mobile) */}
+        <div className="lg:sticky lg:top-20 lg:col-span-5">
+          <LiveSummaryCard
+            result={calcResult}
+            footerSlot={
+              <Button
+                type="submit"
+                size="lg"
+                disabled={isSubmitting}
+                className="hidden w-full lg:inline-flex"
+              >
+                {submitLabel}
+              </Button>
+            }
+          />
+        </div>
+      </div>
 
-      {/* 6. Sticky Mobile Submit Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-lg items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      {/* Sticky Mobile/Tablet Submit Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="min-w-0">
             <p className="text-[11px] font-medium text-muted-foreground">
-              {form.roundingMode === "ceil_1000" ? "Tổng thu dự kiến" : "Tổng hóa đơn"}
+              {form.roundingMode === "ceil_1000" ? "Tổng thu" : "Tổng hóa đơn"}
             </p>
             <p className="truncate text-lg font-bold text-slate-900 tabular-nums">
               {formatVndWithSymbol(displayBottomTotal)}
@@ -567,24 +625,9 @@ export function BillForm(props: BillFormProps) {
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="h-12 shrink-0 px-5 font-semibold shadow-sm"
+            className="shrink-0"
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Đang lưu...
-              </>
-            ) : props.mode === "create" ? (
-              <>
-                <QrCode className="h-4 w-4" />
-                Tạo hóa đơn &amp; QR
-              </>
-            ) : (
-              <>
-                <Save className="h-4 w-4" />
-                Lưu thay đổi
-              </>
-            )}
+            {submitLabel}
           </Button>
         </div>
       </div>

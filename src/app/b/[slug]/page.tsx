@@ -80,8 +80,6 @@ export default async function BillResultPage({ params }: BillPageProps) {
   const calculation = computeBillResult(bill);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col px-4 py-5">
-      <BillResultClient bill={bill} calculation={calculation} />
-    </main>
+    <BillResultClient bill={bill} calculation={calculation} />
   );
 }

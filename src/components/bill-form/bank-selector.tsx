@@ -27,7 +27,9 @@ export function BankSelector({
 }: BankSelectorProps) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
+  const [activeIndex, setActiveIndex] = React.useState(0);
   const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
 
   const selectedBank = React.useMemo(
     () => (value ? getBankByBin(value) : undefined),
@@ -37,15 +39,48 @@ export function BankSelector({
   const filteredBanks = React.useMemo(() => searchBanks(query), [query]);
 
   React.useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  React.useEffect(() => {
     if (open) {
       setQuery("");
-      // Focus search input after popover mounts
+      setActiveIndex(0);
       const timer = window.setTimeout(() => {
         searchInputRef.current?.focus();
       }, 30);
       return () => window.clearTimeout(timer);
     }
   }, [open]);
+
+  const handleSelect = (bin: string) => {
+    onChange(bin);
+    setOpen(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (filteredBanks.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = (activeIndex + 1) % filteredBanks.length;
+      setActiveIndex(next);
+      listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const next =
+        (activeIndex - 1 + filteredBanks.length) % filteredBanks.length;
+      setActiveIndex(next);
+      listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const target = filteredBanks[activeIndex];
+      if (target) handleSelect(target.bin);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+    }
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -58,7 +93,7 @@ export function BankSelector({
           aria-expanded={open}
           aria-invalid={Boolean(error)}
           className={cn(
-            "h-11 w-full justify-between px-3 font-normal",
+            "h-10 w-full justify-between bg-white px-3 font-normal shadow-[0_1px_2px_rgba(15,23,42,0.03)]",
             !selectedBank && "text-muted-foreground",
             error && "border-destructive focus-visible:ring-destructive"
           )}
@@ -75,7 +110,7 @@ export function BankSelector({
                 </span>
               </span>
             ) : (
-              <span>Chọn ngân hàng nhận tiền...</span>
+              <span>Chọn ngân hàng...</span>
             )}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -88,35 +123,40 @@ export function BankSelector({
             ref={searchInputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tìm VCB, MB, Techcombank, BIN..."
-            className="h-8 border-0 p-0 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            onKeyDown={handleKeyDown}
+            placeholder="Tìm VCB, MB, Techcombank..."
+            className="h-8 border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
           />
         </div>
         <div
+          ref={listRef}
           className="max-h-64 overflow-y-auto p-1"
           role="listbox"
           aria-label="Danh sách ngân hàng"
         >
           {filteredBanks.length === 0 ? (
             <div className="py-6 text-center text-sm text-muted-foreground">
-              Không tìm thấy ngân hàng phù hợp.
+              Không tìm thấy ngân hàng.
             </div>
           ) : (
-            filteredBanks.map((bank) => {
+            filteredBanks.map((bank, idx) => {
               const isSelected = bank.bin === value;
+              const isActive = idx === activeIndex;
               return (
                 <button
                   key={bank.bin}
                   type="button"
                   role="option"
                   aria-selected={isSelected}
-                  onClick={() => {
-                    onChange(bank.bin);
-                    setOpen(false);
-                  }}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => handleSelect(bank.bin)}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-lg px-2.5 py-2.5 text-left text-sm transition-colors hover:bg-slate-100",
-                    isSelected && "bg-emerald-50 text-emerald-900 hover:bg-emerald-50"
+                    "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
+                    isSelected
+                      ? "bg-emerald-50 text-emerald-900"
+                      : isActive
+                        ? "bg-slate-100 text-slate-900"
+                        : "hover:bg-slate-100"
                   )}
                 >
                   <div className="min-w-0 pr-2">

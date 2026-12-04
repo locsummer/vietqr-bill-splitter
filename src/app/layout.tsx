@@ -35,8 +35,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  themeColor: "#24a373",
+  themeColor: "#07835c",
 };
 
 export default function RootLayout({
@@ -46,7 +45,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi" className={beVietnamPro.variable}>
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900">
+      <body className="min-h-screen bg-background font-sans text-foreground">
         {children}
         <Toaster position="top-center" richColors closeButton />
       </body>

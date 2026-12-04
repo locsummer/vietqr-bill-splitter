@@ -74,8 +74,8 @@ export function MemberQrCard({
             </div>
             <p className="text-xs text-muted-foreground">
               {calc.items.length > 0
-                ? `${calc.items.length} món đã chia`
-                : "Không tham gia món nào"}
+                ? `${calc.items.length} món`
+                : "Chưa chọn món"}
             </p>
           </div>
 
@@ -94,17 +94,16 @@ export function MemberQrCard({
             </p>
             {calc.roundingAdjustment !== 0 && (
               <p className="text-[11px] text-muted-foreground tabular-nums">
-                (Làm tròn{" "}
-                {calc.roundingAdjustment > 0 ? "+" : ""}
-                {formatVndWithSymbol(calc.roundingAdjustment)})
+                Làm tròn {calc.roundingAdjustment > 0 ? "+" : ""}
+                {formatVndWithSymbol(calc.roundingAdjustment)}
               </p>
             )}
           </div>
         </div>
 
         {/* Action row */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {hasAmountToPay ? (
+        {hasAmountToPay && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="sm"
@@ -113,38 +112,34 @@ export function MemberQrCard({
               onClick={onOpenQr}
             >
               <QrCode className="h-4 w-4" />
-              {isPaid ? "Xem lại VietQR" : "Quét VietQR"}
+              {isPaid ? "Xem VietQR" : "Quét VietQR"}
             </Button>
-          ) : (
-            <div className="flex h-9 flex-1 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 text-xs font-medium text-muted-foreground">
-              Không cần thanh toán
-            </div>
-          )}
 
-          {isOwner && hasAmountToPay && (
-            <Button
-              type="button"
-              size="sm"
-              variant={isPaid ? "secondary" : "outline"}
-              disabled={isUpdatingPaid}
-              className={cn(
-                "h-9 gap-1.5 font-medium",
-                !isPaid &&
-                  "border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-              )}
-              onClick={() => onTogglePaid(participant.id, !isPaid)}
-            >
-              {isUpdatingPaid ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : isPaid ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <Circle className="h-4 w-4" />
-              )}
-              {isPaid ? "Đã nhận tiền" : "Đánh dấu đã trả"}
-            </Button>
-          )}
-        </div>
+            {isOwner && (
+              <Button
+                type="button"
+                size="sm"
+                variant={isPaid ? "secondary" : "outline"}
+                disabled={isUpdatingPaid}
+                className={cn(
+                  "h-9 gap-1.5 font-medium",
+                  !isPaid &&
+                    "border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                )}
+                onClick={() => onTogglePaid(participant.id, !isPaid)}
+              >
+                {isUpdatingPaid ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : isPaid ? (
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <Circle className="h-4 w-4" />
+                )}
+                {isPaid ? "Đã nhận" : "Đánh dấu đã trả"}
+              </Button>
+            )}
+          </div>
+        )}
 
         {/* Expandable breakdown toggle */}
         {calc.items.length > 0 && (
@@ -155,9 +150,7 @@ export function MemberQrCard({
               className="flex w-full items-center justify-between rounded-lg bg-slate-100/80 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
               aria-expanded={expanded}
             >
-              <span>
-                {expanded ? "Ẩn chi tiết món ăn" : "Xem chi tiết món & thuế phí"}
-              </span>
+              <span>{expanded ? "Thu gọn" : "Chi tiết món"}</span>
               {expanded ? (
                 <ChevronUp className="h-3.5 w-3.5" />
               ) : (
@@ -179,7 +172,7 @@ export function MemberQrCard({
                         </p>
                         <p className="text-[11px] text-muted-foreground">
                           {formatWeightBadge(item.shareWeight, item.totalWeight)}{" "}
-                          • Món {formatVndWithSymbol(item.itemTotal)}
+                          • {formatVndWithSymbol(item.itemTotal)}
                         </p>
                       </div>
                       <span className="shrink-0 font-semibold text-slate-800 tabular-nums">
@@ -197,14 +190,14 @@ export function MemberQrCard({
                     <Separator />
                     <div className="space-y-1 text-slate-600">
                       <div className="flex justify-between">
-                        <span>Tạm tính món ăn</span>
+                        <span>Tiền món ăn</span>
                         <span className="tabular-nums">
                           {formatVndWithSymbol(calc.subtotal)}
                         </span>
                       </div>
                       {calc.discountShare > 0 && (
                         <div className="flex justify-between text-emerald-700">
-                          <span>Giảm giá (theo tỷ trọng)</span>
+                          <span>Giảm giá</span>
                           <span className="tabular-nums">
                             -{formatVndWithSymbol(calc.discountShare)}
                           </span>
@@ -212,7 +205,7 @@ export function MemberQrCard({
                       )}
                       {calc.serviceFeeShare > 0 && (
                         <div className="flex justify-between">
-                          <span>Phí dịch vụ (theo tỷ trọng)</span>
+                          <span>Phí dịch vụ</span>
                           <span className="tabular-nums">
                             +{formatVndWithSymbol(calc.serviceFeeShare)}
                           </span>
@@ -220,7 +213,7 @@ export function MemberQrCard({
                       )}
                       {calc.taxShare > 0 && (
                         <div className="flex justify-between">
-                          <span>Thuế VAT (theo tỷ trọng)</span>
+                          <span>VAT</span>
                           <span className="tabular-nums">
                             +{formatVndWithSymbol(calc.taxShare)}
                           </span>
@@ -228,7 +221,7 @@ export function MemberQrCard({
                       )}
                       {calc.roundingAdjustment !== 0 && (
                         <div className="flex justify-between">
-                          <span>Điều chỉnh làm tròn</span>
+                          <span>Làm tròn</span>
                           <span className="tabular-nums">
                             {calc.roundingAdjustment > 0 ? "+" : ""}
                             {formatVndWithSymbol(calc.roundingAdjustment)}

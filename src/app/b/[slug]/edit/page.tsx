@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { EditBillGuard } from "@/components/bill-form/edit-bill-guard";
+import { AppHeader } from "@/components/layout/app-header";
 import { Button } from "@/components/ui/button";
 import { getBillBySlug } from "@/db/queries";
 
@@ -37,36 +38,30 @@ export default async function EditBillPage({ params }: EditBillPageProps) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col px-4 py-5">
-      <header className="mb-5 space-y-3">
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          className="-ml-2 h-8 gap-1.5 text-xs text-muted-foreground"
-        >
-          <Link href={`/b/${bill.slug}`}>
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Quay lại hóa đơn
-          </Link>
-        </Button>
+    <div className="flex min-h-screen flex-col">
+      <AppHeader
+        rightSlot={
+          <Button asChild variant="outline" size="sm" className="h-8 gap-1.5">
+            <Link href={`/b/${bill.slug}`}>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Quay lại
+            </Link>
+          </Button>
+        }
+      />
 
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Pencil className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold tracking-tight text-slate-900">
-              Chỉnh sửa hóa đơn
-            </h1>
-            <p className="truncate text-xs text-muted-foreground">
-              Trạng thái đã thanh toán của thành viên cũ sẽ được giữ nguyên
-            </p>
-          </div>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:py-6">
+        <div className="mb-5">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Chỉnh sửa hóa đơn
+          </h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Trạng thái đã trả của thành viên cũ được giữ nguyên
+          </p>
         </div>
-      </header>
 
-      <EditBillGuard bill={bill} />
-    </main>
+        <EditBillGuard bill={bill} />
+      </main>
+    </div>
   );
 }
